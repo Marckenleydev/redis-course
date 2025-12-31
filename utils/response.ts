@@ -7,6 +7,6 @@ export const successResponse =(res:Response, data: any, message:string ="Success
 }
 
 export const errorResponse =(res:Response, status:number , error:string )=>{
-    return res.json(status).json({success:false, error})
+    return res.status(status).json({success:false, error})
 
 }
