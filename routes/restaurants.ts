@@ -4,7 +4,7 @@ import { validate } from "../middlewares/validate.js";
 import { RestaurantSchema, type Restaurant } from "../schemas/restaurant.js";
 import { initializeRedisClient } from "../utils/client.js";
 import { nanoid } from "nanoid";
-import { restaurantkeyById, reviewDetailsKeyById, reviewKeyById } from "../utils/keys.js";
+import { cuisineKey, cuisinesKey, restaurantCuisinesKeyId, restaurantkeyById, reviewDetailsKeyById, reviewKeyById } from "../utils/keys.js";
 import { errorResponse, successResponse } from "../utils/response.js";
 import { checkRestaurantExists } from "../middlewares/checkRestaurantId.js";
 import { ReviewSchema, type Review } from "../schemas/review.js";
@@ -21,9 +21,21 @@ router.post("/",validate(RestaurantSchema), async(req,res,next)=>{
 
         const restaurantKey = restaurantkeyById(id);
         const hashData = {id, name: data.name, location:data.location};
-        const addResult = await client.hSet(restaurantKey, hashData);
+        await Promise.all([
+            
+            ...data.cuisines.map((cuisine)=> {
 
-        console.log(`Added ${addResult} fields`);
+                const normalizedCuisine = cuisine.toLowerCase()
+                
+               return Promise.all([
+                
+                client.sAdd(cuisinesKey(), normalizedCuisine),
+                client.sAdd(cuisineKey(normalizedCuisine), id),
+                client.sAdd(restaurantCuisinesKeyId(id), normalizedCuisine)
+            ])}),
+            client.hSet(restaurantKey, hashData)]);
+
+       
 
         return successResponse(res, hashData, "Added new restaurant");
         
@@ -93,8 +105,10 @@ router.get("/:restaurantId/reviews", checkRestaurantExists, async(req:Request<{r
 })
 
 
-router.delete("/:restaurantId/reviews/:reviewId", checkRestaurantExists, async(req:Request<{restaurantId: string, reviewId:string}>, res, next)=>{
-    const {restaurantId, reviewId} = req.params;
+router.delete("/:restaurantId/reviews/:reviewId",
+     checkRestaurantExists,
+     async(req:Request<{restaurantId: string, reviewId:string}>, res, next)=>{
+        const {restaurantId, reviewId} = req.params;
 
     try {
         const client = await initializeRedisClient();
@@ -125,12 +139,13 @@ router.get("/:restaurantId", checkRestaurantExists, async(req:Request<{restauran
         const client = await initializeRedisClient();
         const restaurantkey = restaurantkeyById(restaurantId);
 
-        const [viewCount,restaurant] = await Promise.all([
+        const [viewCount,restaurant, cuisines] = await Promise.all([
             client.hIncrBy(restaurantkey,"viewCount", 1),
-            client.hGetAll(restaurantkey)
+            client.hGetAll(restaurantkey),
+            client.sMembers(restaurantCuisinesKeyId(restaurantId))
 
         ]) 
-        return successResponse(res,restaurant);
+        return successResponse(res,{...restaurant, cuisines});
     } catch (error) {
         next(error)
     }

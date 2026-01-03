@@ -15,3 +15,16 @@ export const reviewKeyById =(id: string)=>{
 export const reviewDetailsKeyById =(id: string )=>{
     return getKeyName("review_details", id);
 }
+
+export const cuisinesKey =()=>{
+    return getKeyName("cuisines");
+
+}
+
+export const cuisineKey =(name:string)=>{
+    return getKeyName("cuisine", name);
+}
+
+export const restaurantCuisinesKeyId =(id:string)=>{
+    return getKeyName("restaurant_cuisines", id);
+}
