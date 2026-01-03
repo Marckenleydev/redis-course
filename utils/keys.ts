@@ -28,3 +28,8 @@ export const cuisineKey =(name:string)=>{
 export const restaurantCuisinesKeyId =(id:string)=>{
     return getKeyName("restaurant_cuisines", id);
 }
+
+export const restaurantsByRatingKey = ()=>{
+    return getKeyName("restaurant_by_rating");
+
+}
