@@ -35,6 +35,10 @@ export const restaurantsByRatingKey = ()=>{
 }
 
 export const weatherKeyById =(id: string)=>{
-    return getKeyName("weather", id)
+    return getKeyName("weather", id);
 
+}
+
+export const restaurantDetailsKeyById =(restaurantId: string)=>{
+    return getKeyName("restaurant_details", restaurantId);
 }

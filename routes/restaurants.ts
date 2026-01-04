@@ -1,12 +1,13 @@
 import express from "express";
 import type {Request} from "express"
 import { validate } from "../middlewares/validate.js";
-import { RestaurantSchema, type Restaurant } from "../schemas/restaurant.js";
+import { restaurantDetailsSchema, RestaurantSchema, type Restaurant, type restaurantDetails } from "../schemas/restaurant.js";
 import { initializeRedisClient } from "../utils/client.js";
 import { nanoid } from "nanoid";
 import { cuisineKey,
      cuisinesKey,
      restaurantCuisinesKeyId,
+     restaurantDetailsKeyById,
      restaurantkeyById,
      restaurantsByRatingKey,
      reviewDetailsKeyById,
@@ -82,6 +83,41 @@ router.post("/",validate(RestaurantSchema), async(req,res,next)=>{
     
 })
 
+router.post("/:restaurantId/details",checkRestaurantExists, validate(restaurantDetailsSchema), async(req:Request<{restaurantId: string}>, res, next)=>{
+    const {restaurantId} = req.params;
+    const data = req.body as restaurantDetails;
+
+
+    try {
+        const client = await initializeRedisClient();
+        const restaurantDetailsKey = restaurantDetailsKeyById(restaurantId);
+        await client.json.set(restaurantDetailsKey, ".", data);
+        return successResponse(res, {}, "Restaurant Details Added");
+        
+    } catch (error) {
+        next(error)
+        
+    }
+
+})
+
+router.get("/:restaurantId/details",checkRestaurantExists, async(req:Request<{restaurantId: string}>, res, next)=>{
+    const {restaurantId} = req.params;
+    const data = req.body as restaurantDetails;
+
+
+    try {
+        const client = await initializeRedisClient();
+        const restaurantDetailsKey = restaurantDetailsKeyById(restaurantId);
+        const details = await client.json.get(restaurantDetailsKey);
+        return successResponse(res, details);
+        
+    } catch (error) {
+        next(error)
+        
+    }
+
+})
 
 router.get("/:restaurantId/weather", async(req:Request<{restaurantId: string}>, res, next)=>{
     const {restaurantId } = req.params;
