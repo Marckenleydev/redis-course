@@ -6,6 +6,7 @@ import { initializeRedisClient } from "../utils/client.js";
 import { nanoid } from "nanoid";
 import { cuisineKey,
      cuisinesKey,
+     indexKey,
      restaurantCuisinesKeyId,
      restaurantDetailsKeyById,
      restaurantkeyById,
@@ -81,6 +82,23 @@ router.post("/",validate(RestaurantSchema), async(req,res,next)=>{
         
     }
     
+})
+
+router.get("/search", async( req, res, next)=>{
+    const {q} = req.query;
+
+
+    try {
+        const client = await initializeRedisClient();
+        const result = await client.ft.search(indexKey(),`@name:${q}`);
+        return successResponse(res, result);
+        
+    } catch (error) {
+        next(error)
+        
+    }
+
+
 })
 
 router.post("/:restaurantId/details",checkRestaurantExists, validate(restaurantDetailsSchema), async(req:Request<{restaurantId: string}>, res, next)=>{
