@@ -4,7 +4,7 @@ import { getKeyName, indexKey } from "../utils/keys.js";
 
 
 
- export const createIndex =async()=>{
+    const createIndex =async()=>{
     const client = await initializeRedisClient();
 
     try {

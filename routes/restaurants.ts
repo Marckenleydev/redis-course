@@ -4,7 +4,7 @@ import { validate } from "../middlewares/validate.js";
 import { restaurantDetailsSchema, RestaurantSchema, type Restaurant, type restaurantDetails } from "../schemas/restaurant.js";
 import { initializeRedisClient } from "../utils/client.js";
 import { nanoid } from "nanoid";
-import { cuisineKey,
+import { bloomKey, cuisineKey,
      cuisinesKey,
      indexKey,
      restaurantCuisinesKeyId,
@@ -53,6 +53,11 @@ router.post("/",validate(RestaurantSchema), async(req,res,next)=>{
     try {
         const client = await initializeRedisClient();
         const id = nanoid();
+        const bloomString = `${data.name}:${data.location}`;
+        const seenBefore = await client.bf.exists(bloomKey(), bloomString);
+        if(seenBefore){
+            return errorResponse(res, 409, "Restaurant already exists");
+        }
 
         const restaurantKey = restaurantkeyById(id);
         const hashData = {id, name: data.name, location:data.location};
@@ -70,11 +75,13 @@ router.post("/",validate(RestaurantSchema), async(req,res,next)=>{
                 
             ])}),
             
-            client.hSet(restaurantKey, hashData)]);
+            client.hSet(restaurantKey, hashData),
             client.zAdd(restaurantsByRatingKey() ,{
                 score: 0,
                 value: id
-            })
+            }),
+            client.bf.add(bloomKey(), bloomString)
+            ]);
         return successResponse(res, hashData, "Added new restaurant");
         
     } catch (error) {

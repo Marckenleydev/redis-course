@@ -47,3 +47,7 @@ export const indexKey =()=>{
     return getKeyName("idx", "restaurants");
 
 }
+
+export const bloomKey =()=>{
+    return getKeyName("bloom_restaurant");
+}
