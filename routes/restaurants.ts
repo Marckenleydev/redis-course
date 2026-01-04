@@ -10,7 +10,8 @@ import { cuisineKey,
      restaurantkeyById,
      restaurantsByRatingKey,
      reviewDetailsKeyById,
-     reviewKeyById } from "../utils/keys.js";
+     reviewKeyById, 
+     weatherKeyById} from "../utils/keys.js";
 import { errorResponse, successResponse } from "../utils/response.js";
 import { checkRestaurantExists } from "../middlewares/checkRestaurantId.js";
 import { ReviewSchema, type Review } from "../schemas/review.js";
@@ -72,9 +73,6 @@ router.post("/",validate(RestaurantSchema), async(req,res,next)=>{
                 score: 0,
                 value: id
             })
-
-       
-
         return successResponse(res, hashData, "Added new restaurant");
         
     } catch (error) {
@@ -85,7 +83,40 @@ router.post("/",validate(RestaurantSchema), async(req,res,next)=>{
 })
 
 
+router.get("/:restaurantId/weather", async(req:Request<{restaurantId: string}>, res, next)=>{
+    const {restaurantId } = req.params;
 
+    try {
+        const client = await initializeRedisClient();
+        const weatherKey = weatherKeyById(restaurantId);
+        const cacheWeather = await client.get(weatherKey);
+        if(cacheWeather){
+          //  console.log("cache hit")
+            return successResponse(res, JSON.parse(cacheWeather))
+        }
+
+        const restaurantKey = restaurantkeyById(restaurantId);
+
+        const coords = await client.hGet(restaurantKey, "location");
+        if(!coords){
+            return errorResponse(res , 404, "coordinate have not been found");
+        }
+
+        const [lng, lat] = coords.split(",");
+        const apiResponse = await fetch(`https://api.openweathermap.org/data/2.5/weather?units=imperial&lat=${lat}&lon=${lng}&appid=${process.env.WEATHER_API_KEY}`);
+        if(apiResponse.status === 200){
+            const json = await apiResponse.json();
+            await client.set(weatherKey, JSON.stringify(json), {EX: 60 * 60})
+            return successResponse(res, json);
+        }
+
+        errorResponse(res, 500, " could not fetch the weather info");
+
+    } catch (error) {
+        next(error)
+        
+    }
+})
 
 
 router.post("/:restaurantId/reviews",
